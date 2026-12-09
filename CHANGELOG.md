@@ -16,6 +16,11 @@ Photon is now based on the newest Momentum (dev, 18 August 2026), up from the Ma
 - Fixed: the update crashed on a real Flipper before installing. The update program is built the same way as in earlier Photon updates again, and two low-level fixes not yet in any public release (exFAT file-system patches, realloc/calloc change) are left out until they are released
 - New app: **Anim Hub** (Apps → Tools). Turn each desktop animation on or off and choose how often it plays (its "weight"), for the built-in animations and for asset packs. Your choices come back after a firmware update. Turning an animation "Off" now really stops it playing
 - Custom power-off message kept, and no longer overlaps the title in happy mode
+- **Meet Tuni**: press Right on the home screen (instead of Passport) and Tuni, Tuesday AI's robot, says hello. His eyes blink and follow the arrows you press. Old keybinds that said "Passport" open Tuni too, and "Tuni" is a choice in Settings → Desktop → Keybinds
+- **Friendly Mode** (secret): on Tuni's page press Left, Up, Right for a safe menu to show friends: a random joke maker and "Good USB" scripts (type a joke into Notepad, open the TuesdayAI website; Windows). Pressing Back out of it locks the Flipper (press Back three times to unlock). Also in Apps → Tools
+- New Bad USB script **TuesdayAi** (opens tuesdayai.co.uk) and a **TuesdayAI** QR code in the QR app
+- Two more Photon animations: **Photon x TuesdayAI** (a photon bursts into the two logos, with a shine) and **Lights Out** (a photon switches the lights off, panics, then remembers it IS the light). Plus a rare secret one in its own `tuni` folder: Tuni drives about, and pressing a button zooms into his belly screen
+- Apps can now lock the Flipper (desktop lock added to the app SDK, version 87.2)
 
 ### From the official firmware (up to December 2026)
 - NFC: FeliCa standard card emulation, FeliCa command and key-version fixes, ISO 15693-3 emulation fixes, hotel-system card detection, stack overflow fixes in Ultralight FAST_READ and DESFire parsers, DESFire zero-key crash fix, Ultralight page-count check, MIFARE Classic IronLogic CP-Z-2 emulation fix, faster start from favourites

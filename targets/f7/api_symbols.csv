@@ -1,5 +1,5 @@
 entry,status,name,type,params
-Version,+,87.1,,
+Version,+,87.2,,
 Header,+,applications/drivers/subghz/cc1101_ext/cc1101_ext_interconnect.h,,
 Header,+,applications/main/archive/helpers/archive_helpers_ext.h,,
 Header,+,applications/services/applications.h,,
@@ -7,6 +7,8 @@ Header,+,applications/services/bt/bt_service/bt.h,,
 Header,+,applications/services/bt/bt_service/bt_keys_storage.h,,
 Header,+,applications/services/cli/cli.h,,
 Header,+,applications/services/cli/cli_vcp.h,,
+Header,+,applications/services/desktop/desktop.h,,
+Header,+,applications/services/desktop/desktop_settings.h,,
 Header,+,applications/services/dialogs/dialogs.h,,
 Header,+,applications/services/dolphin/dolphin.h,,
 Header,+,applications/services/expansion/expansion.h,,
@@ -978,6 +980,14 @@ Function,+,datetime_get_days_per_year,uint16_t,uint16_t
 Function,+,datetime_is_leap_year,_Bool,uint16_t
 Function,+,datetime_timestamp_to_datetime,void,"uint32_t, DateTime*"
 Function,+,datetime_validate_datetime,_Bool,DateTime*
+Function,+,desktop_api_get_settings,void,"Desktop*, DesktopSettings*"
+Function,+,desktop_api_get_status_pubsub,FuriPubSub*,Desktop*
+Function,+,desktop_api_is_locked,_Bool,Desktop*
+Function,+,desktop_api_lock,void,Desktop*
+Function,+,desktop_api_set_settings,void,"Desktop*, const DesktopSettings*"
+Function,+,desktop_api_unlock,void,Desktop*
+Function,+,desktop_settings_load,void,DesktopSettings*
+Function,+,desktop_settings_save,void,const DesktopSettings*
 Function,+,dialog_ex_alloc,DialogEx*,
 Function,+,dialog_ex_disable_extended_events,void,DialogEx*
 Function,+,dialog_ex_enable_extended_events,void,DialogEx*

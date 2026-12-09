@@ -2,6 +2,10 @@
 
 #include <stdint.h>
 
+#ifdef __cplusplus
+extern "C" {
+#endif
+
 typedef struct {
     uint32_t auto_lock_delay_ms;
     uint8_t auto_lock_with_pin;
@@ -11,3 +15,7 @@ typedef struct {
 
 void desktop_settings_load(DesktopSettings* settings);
 void desktop_settings_save(const DesktopSettings* settings);
+
+#ifdef __cplusplus
+}
+#endif

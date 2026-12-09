@@ -1,0 +1,14 @@
+App(
+    appid="friendly_mode",
+    name="Friendly Mode",
+    apptype=FlipperAppType.EXTERNAL,
+    entry_point="friendly_mode_app",
+    requires=["gui", "storage", "loader", "desktop"],
+    stack_size=2 * 1024,
+    fap_category="Tools",
+    fap_icon="friendly_10px.png",
+    fap_icon_assets="images",
+    fap_author="PhotoTyler",
+    fap_version="2.0",
+    fap_description="Meet Tuni! Then Left, Up, Right for the secret friendly menu",
+)

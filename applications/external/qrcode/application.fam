@@ -16,4 +16,6 @@ App(
     fap_category="Tools",
     fap_icon="icons/qrcode_10px.png",
     fap_icon_assets="icons",
+    # Photon: a ready-made QR code for the TuesdayAI website
+    resources="resources",
 )

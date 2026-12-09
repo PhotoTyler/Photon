@@ -63,7 +63,7 @@ const char* desktop_keybinds_defaults[DesktopKeybindTypeMAX][DesktopKeybindKeyMA
         {
             [DesktopKeybindKeyUp] = "Lock Menu",
             [DesktopKeybindKeyDown] = "Archive",
-            [DesktopKeybindKeyRight] = "Passport",
+            [DesktopKeybindKeyRight] = "Tuni",
             [DesktopKeybindKeyLeft] = "Clock",
         },
     [DesktopKeybindTypeHold] =
@@ -215,6 +215,11 @@ void desktop_run_keybind(Desktop* desktop, InputType _type, InputKey _key) {
         view_dispatcher_send_custom_event(desktop->view_dispatcher, DesktopMainEventLockKeypad);
     } else if(furi_string_equal(keybind, "Lock with PIN")) {
         view_dispatcher_send_custom_event(desktop->view_dispatcher, DesktopMainEventLockWithPin);
+    } else if(furi_string_equal(keybind, "Tuni") || furi_string_equal(keybind, "Passport")) {
+        // Photon: Tuni's page (Friendly Mode) replaces the Passport shortcut. Old saved
+        // keybinds that still say "Passport" open Tuni too.
+        loader_start_detached_with_gui_error(
+            desktop->loader, EXT_PATH("apps/Tools/friendly_mode.fap"), NULL);
     } else if(furi_string_equal(keybind, "Wipe Device")) {
         loader_start_detached_with_gui_error(desktop->loader, "Storage", "Wipe Device");
     } else {

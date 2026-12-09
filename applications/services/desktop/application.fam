@@ -11,6 +11,7 @@ App(
         "input",
     ],
     provides=["desktop_settings"],
+    sdk_headers=["desktop.h", "desktop_settings.h"],
     conflicts=["updater"],
     stack_size=2 * 1024,
     order=60,

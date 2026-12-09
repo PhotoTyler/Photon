@@ -131,6 +131,17 @@ static bool desktop_custom_event_callback(void* context, uint32_t event) {
         animation_manager_load_and_continue_animation(desktop->animation_manager);
         desktop_auto_lock_arm(desktop);
         desktop->app_running = false;
+        if(desktop->lock_after_app) {
+            desktop->lock_after_app = false;
+            if(!desktop->locked) desktop_lock(desktop, false);
+        }
+
+    } else if(event == DesktopGlobalApiLock) {
+        if(desktop->app_running) {
+            desktop->lock_after_app = true;
+        } else if(!desktop->locked) {
+            desktop_lock(desktop, false);
+        }
 
     } else if(event == DesktopGlobalAutoLock) {
         if(!desktop->app_running && !desktop->locked) {
@@ -517,6 +528,11 @@ bool desktop_api_is_locked(Desktop* instance) {
 void desktop_api_unlock(Desktop* instance) {
     furi_assert(instance);
     view_dispatcher_send_custom_event(instance->view_dispatcher, DesktopGlobalApiUnlock);
+}
+
+void desktop_api_lock(Desktop* instance) {
+    furi_assert(instance);
+    view_dispatcher_send_custom_event(instance->view_dispatcher, DesktopGlobalApiLock);
 }
 
 FuriPubSub* desktop_api_get_status_pubsub(Desktop* instance) {

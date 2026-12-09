@@ -85,6 +85,7 @@ struct Desktop {
 
     bool in_transition;
     bool app_running;
+    bool lock_after_app; // Photon: desktop_api_lock() was called while an app was open
     bool locked;
 
     FuriPubSub* ascii_events_pubsub;

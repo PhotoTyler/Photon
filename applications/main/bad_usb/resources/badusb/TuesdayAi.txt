@@ -1,0 +1,8 @@
+REM TuesdayAi: opens the TuesdayAI website (Windows)
+REM Made for Photon by PhotoTyler
+DELAY 1000
+GUI r
+DELAY 600
+STRING https://tuesdayai.co.uk
+DELAY 200
+ENTER
