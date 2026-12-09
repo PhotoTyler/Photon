@@ -121,6 +121,8 @@ lib_targets = env.BuildModules(
 env.Append(
     CPPDEFINES=[
         env.subst("FW_ORIGIN_${FIRMWARE_ORIGIN}"),
+        # Photon is built on Momentum: apps that change behaviour for Momentum should do the same here
+        "FW_ORIGIN_Momentum",
     ]
 )
 
@@ -217,12 +219,12 @@ sources.extend(
 )
 
 # Link-Time Optimization for firmware dfu only, we are desperately out of flash space
-if ENV["COMPACT"]:
-    fwenv.Append(
-        CCFLAGS=[
-            "-flto",
-        ],
-    )
+# if ENV["COMPACT"]:
+#     fwenv.Append(
+#         CCFLAGS=[
+#             "-flto",
+#         ],
+#     )
 
 # Debug
 # print(fwenv.Dump())

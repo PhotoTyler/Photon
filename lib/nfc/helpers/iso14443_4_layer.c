@@ -67,7 +67,7 @@
 #define ISO14443_4_LAYER_NAD_NOT_SET       ((uint8_t) - 2)
 
 #define ISO14443_4_BLOCK_PPS_IS_START(pps) \
-    ((pps & ISO14443_4_BLOCK_PPS_START_MASK) == ISO14443_4_BLOCK_PPS_START)
+    (((pps) & ISO14443_4_BLOCK_PPS_START_MASK) == ISO14443_4_BLOCK_PPS_START)
 
 struct Iso14443_4Layer {
     uint8_t pcb;
@@ -172,7 +172,10 @@ bool iso14443_4_layer_decode_response(
                 bit_buffer_copy_right(output_data, block_data, 1);
         } else {
             if(!bit_buffer_starts_with_byte(block_data, instance->pcb_prev)) break;
-            bit_buffer_copy_right(output_data, block_data, 1);
+            // Fix for some EMV cards with strange response
+            if(bit_buffer_get_size_bytes(block_data) > 1) {
+                bit_buffer_copy_right(output_data, block_data, 1);
+            }
             ret = true;
         }
     } while(false);

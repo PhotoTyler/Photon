@@ -111,7 +111,7 @@ void* subghz_protocol_encoder_came_twee_alloc(SubGhzEnvironment* environment) {
     instance->base.protocol = &subghz_protocol_came_twee;
     instance->generic.protocol_name = instance->base.protocol->name;
 
-    instance->encoder.repeat = 3;
+    instance->encoder.repeat = 1;
     instance->encoder.size_upload = 1536; // 1308
     instance->encoder.upload = malloc(instance->encoder.size_upload * sizeof(LevelDuration));
     instance->encoder.is_running = false;
@@ -234,6 +234,13 @@ static void subghz_protocol_came_twee_remote_controller(SubGhzBlockGeneric* inst
     uint8_t cnt_parcel = (uint8_t)(instance->data & 0xF);
     uint32_t data = (uint32_t)(instance->data & 0x0FFFFFFFF);
 
+    // The parcel counter only ever runs 0xE..0x0, so the rainbow table has 15 entries.
+    // A noisy 54 bit frame or a hand-edited key can still carry 0xF here - clamp to
+    // stay inside the table instead of reading past its end.
+    if(cnt_parcel >= COUNT_OF(came_twee_magic_numbers_xor)) {
+        cnt_parcel = COUNT_OF(came_twee_magic_numbers_xor) - 1;
+    }
+
     data = (data ^ came_twee_magic_numbers_xor[cnt_parcel]);
     instance->serial = data;
     data /= 4;
@@ -324,9 +331,13 @@ void subghz_protocol_decoder_came_twee_feed(void* context, bool level, uint32_t 
     ManchesterEvent event = ManchesterEventReset;
     switch(instance->decoder.parser_step) {
     case CameTweeDecoderStepReset:
-        if((!level) && (DURATION_DIFF(duration, subghz_protocol_came_twee_const.te_long * 51) <
-                        subghz_protocol_came_twee_const.te_delta * 20)) {
-            //Found header CAME
+        if((!level) && ((DURATION_DIFF(duration, subghz_protocol_came_twee_const.te_long * 51) <
+                         subghz_protocol_came_twee_const.te_delta * 20) ||
+                        (DURATION_DIFF(duration, subghz_protocol_came_twee_const.te_long * 12) <
+                         subghz_protocol_came_twee_const.te_delta * 10))) {
+            // Found header CAME
+            // Original TWEE uses 51k us delay
+            // TOP44FGN uses 12k us delay
             instance->decoder.parser_step = CameTweeDecoderStepDecoderData;
             instance->decoder.decode_data = 0;
             instance->decoder.decode_count_bit = 0;

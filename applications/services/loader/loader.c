@@ -730,6 +730,11 @@ static LoaderMessageLoaderStatusResult loader_do_start_by_name(
         if(!strncmp(name, "Bad USB", strlen("Bad USB"))) {
             name = "Bad KB";
         }
+        // Photon: the settings app used to be called "Momentum" (and before that "Xtreme"),
+        // so keybinds, menus and scripts saved with the old names still open it
+        if(!strcmp(name, "Momentum") || !strcmp(name, "Xtreme")) {
+            name = "Photon";
+        }
 
         // check internal apps
         {

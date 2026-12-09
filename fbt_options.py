@@ -4,7 +4,7 @@ import os
 
 # For more details on these options, run 'fbt -h'
 
-FIRMWARE_ORIGIN = "PhotonOS v1.0 - Built by PhotoTyler - Based on Momentum"
+FIRMWARE_ORIGIN = "Photon"
 
 # Default hardware target
 TARGET_HW = 7

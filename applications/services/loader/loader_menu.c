@@ -316,9 +316,11 @@ static void loader_menu_build_menu(LoaderMenuApp* app, LoaderMenu* menu) {
                     furi_string_set(line, "125 kHz RFID");
                 } else if(furi_string_equal(line, "SubGHz")) {
                     furi_string_set(line, "Sub-GHz");
-                } else if(furi_string_equal(line, "Xtreme")) {
-                    furi_string_set(line, "Momentum");
                 }
+            }
+            // Photon: the settings app used to be called "Momentum" (and before that "Xtreme")
+            if(furi_string_equal(line, "Momentum") || furi_string_equal(line, "Xtreme")) {
+                furi_string_set(line, "Photon");
             }
             loader_menu_find_add_app(app, storage, line);
         }

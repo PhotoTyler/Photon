@@ -14,6 +14,9 @@
 
 #define MF_CLASSIC_MAX_BUFF_SIZE (64)
 
+// Consecutive failed activations before the card is reported lost
+#define MF_CLASSIC_POLLER_CARD_LOST_FAILS (3)
+
 // Ordered by frequency, labeled chronologically
 const MfClassicBackdoorKeyPair mf_classic_backdoor_keys[] = {
     {{{0xa3, 0x96, 0xef, 0xa4, 0xe2, 0x4f}}, MfClassicBackdoorAuth3}, // Fudan (static encrypted)
@@ -65,24 +68,28 @@ void mf_classic_poller_free(MfClassicPoller* instance) {
     bit_buffer_free(instance->tx_encrypted_buffer);
     bit_buffer_free(instance->rx_encrypted_buffer);
 
-    // Clean up resources in MfClassicPollerDictAttackContext
-    MfClassicPollerDictAttackContext* dict_attack_ctx = &instance->mode_ctx.dict_attack_ctx;
+    // Clean up dict attack resources when the poller was in dict attack mode.
+    if(instance->mode == MfClassicPollerModeDictAttackStandard ||
+       instance->mode == MfClassicPollerModeDictAttackEnhanced ||
+       instance->mode == MfClassicPollerModeDictAttackCUID) {
+        MfClassicPollerDictAttackContext* dict_attack_ctx = &instance->mode_ctx.dict_attack_ctx;
 
-    // Free the dictionaries
-    if(dict_attack_ctx->mf_classic_system_dict) {
-        keys_dict_free(dict_attack_ctx->mf_classic_system_dict);
-        dict_attack_ctx->mf_classic_system_dict = NULL;
-    }
-    if(dict_attack_ctx->mf_classic_user_dict) {
-        keys_dict_free(dict_attack_ctx->mf_classic_user_dict);
-        dict_attack_ctx->mf_classic_user_dict = NULL;
-    }
+        // Free the dictionaries
+        if(dict_attack_ctx->mf_classic_system_dict) {
+            keys_dict_free(dict_attack_ctx->mf_classic_system_dict);
+            dict_attack_ctx->mf_classic_system_dict = NULL;
+        }
+        if(dict_attack_ctx->mf_classic_user_dict) {
+            keys_dict_free(dict_attack_ctx->mf_classic_user_dict);
+            dict_attack_ctx->mf_classic_user_dict = NULL;
+        }
 
-    // Free the nested nonce array if it exists
-    if(dict_attack_ctx->nested_nonce.nonces) {
-        free(dict_attack_ctx->nested_nonce.nonces);
-        dict_attack_ctx->nested_nonce.nonces = NULL;
-        dict_attack_ctx->nested_nonce.count = 0;
+        // Free the nested nonce array if it exists
+        if(dict_attack_ctx->nested_nonce.nonces) {
+            free(dict_attack_ctx->nested_nonce.nonces);
+            dict_attack_ctx->nested_nonce.nonces = NULL;
+            dict_attack_ctx->nested_nonce.count = 0;
+        }
     }
 
     free(instance);
@@ -162,6 +169,7 @@ NfcCommand mf_classic_poller_handler_start(MfClassicPoller* instance) {
 
     instance->mfc_event.type = MfClassicPollerEventTypeRequestMode;
     command = instance->callback(instance->general_event, instance->context);
+    instance->mode = instance->mfc_event_data.poller_mode.mode;
 
     if(instance->mfc_event_data.poller_mode.mode == MfClassicPollerModeDictAttackStandard ||
        instance->mfc_event_data.poller_mode.mode == MfClassicPollerModeDictAttackCUID) {
@@ -495,6 +503,7 @@ NfcCommand mf_classic_poller_handler_request_read_sector(MfClassicPoller* instan
         sec_read_ctx->current_block =
             mf_classic_get_first_block_num_of_sector(sec_read->sector_num);
         sec_read_ctx->auth_passed = false;
+        sec_read_ctx->key_worked = false;
         instance->state = MfClassicPollerStateReadSectorBlocks;
     }
 
@@ -505,6 +514,7 @@ NfcCommand mf_classic_poller_handler_request_read_sector_blocks(MfClassicPoller*
     NfcCommand command = NfcCommandContinue;
 
     MfClassicPollerReadContext* sec_read_ctx = &instance->mode_ctx.read_ctx;
+    uint8_t sec_tr_num = mf_classic_get_sector_trailer_num_by_sector(sec_read_ctx->current_sector);
 
     do {
         MfClassicError error = MfClassicErrorNone;
@@ -524,9 +534,17 @@ NfcCommand mf_classic_poller_handler_request_read_sector_blocks(MfClassicPoller*
                 sec_read_ctx->key_type,
                 NULL,
                 false);
-            if(error != MfClassicErrorNone) break;
+            if(error != MfClassicErrorNone) {
+                // Auth is per sector: a rejected key fails on every block, so skip to the end.
+                // Any other failure, or a key that already worked here, is RF: retry next block.
+                if(instance->auth_key_rejected && !sec_read_ctx->key_worked) {
+                    sec_read_ctx->current_block = sec_tr_num;
+                }
+                break;
+            }
 
             sec_read_ctx->auth_passed = true;
+            sec_read_ctx->key_worked = true;
             if(!mf_classic_is_key_found(
                    instance->data, sec_read_ctx->current_sector, sec_read_ctx->key_type)) {
                 mf_classic_set_key_found(
@@ -550,10 +568,12 @@ NfcCommand mf_classic_poller_handler_request_read_sector_blocks(MfClassicPoller*
         }
     } while(false);
 
-    uint8_t sec_tr_num = mf_classic_get_sector_trailer_num_by_sector(sec_read_ctx->current_sector);
     sec_read_ctx->current_block++;
     if(sec_read_ctx->current_block > sec_tr_num) {
-        mf_classic_poller_halt(instance);
+        // A failed auth or read has already halted the card: a second HALT only waits out the FWT
+        if(instance->iso14443_3a_poller->state != Iso14443_3aPollerStateIdle) {
+            mf_classic_poller_halt(instance);
+        }
         instance->state = MfClassicPollerStateRequestReadSector;
     }
 
@@ -2238,6 +2258,11 @@ NfcCommand mf_classic_poller_run(NfcGenericEvent event, void* context) {
     NfcCommand command = NfcCommandContinue;
 
     if(iso14443_3a_event->type == Iso14443_3aPollerEventTypeReady) {
+        if(instance->activation_fails && instance->card_state == MfClassicCardStateDetected) {
+            FURI_LOG_I(
+                TAG, "Card answered again after %u field resets", instance->activation_fails);
+        }
+        instance->activation_fails = 0;
         if(instance->card_state == MfClassicCardStateLost) {
             instance->card_state = MfClassicCardStateDetected;
             instance->mfc_event.type = MfClassicPollerEventTypeCardDetected;
@@ -2245,11 +2270,15 @@ NfcCommand mf_classic_poller_run(NfcGenericEvent event, void* context) {
         }
         command = mf_classic_poller_dict_attack_handler[instance->state](instance);
     } else if(iso14443_3a_event->type == Iso14443_3aPollerEventTypeError) {
-        if(instance->card_state == MfClassicCardStateDetected) {
+        // A card can stick after ATQA until unpowered: power-cycle the field before every retry
+        if(instance->card_state == MfClassicCardStateDetected &&
+           ++instance->activation_fails == MF_CLASSIC_POLLER_CARD_LOST_FAILS) {
+            FURI_LOG_W(TAG, "Card lost, activation error %d", iso14443_3a_event->data->error);
             instance->card_state = MfClassicCardStateLost;
             instance->mfc_event.type = MfClassicPollerEventTypeCardLost;
             command = instance->callback(instance->general_event, instance->context);
         }
+        if(command == NfcCommandContinue) command = NfcCommandReset;
     }
 
     return command;

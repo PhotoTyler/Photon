@@ -33,9 +33,6 @@ extern "C" {
 #define SET_PACKED_BIT(arr, bit) ((arr)[(bit) / 8] |= (1 << ((bit) % 8)))
 #define GET_PACKED_BIT(arr, bit) ((arr)[(bit) / 8] & (1 << ((bit) % 8)))
 
-extern const MfClassicKey auth1_backdoor_key;
-extern const MfClassicKey auth2_backdoor_key;
-extern const MfClassicKey auth3_backdoor_key;
 extern const uint16_t valid_sums[19];
 
 typedef enum {
@@ -165,6 +162,7 @@ typedef struct {
     MfClassicKeyType key_type;
     MfClassicKey key;
     bool auth_passed;
+    bool key_worked; // The key has opened this sector at least once
 } MfClassicPollerReadContext;
 
 typedef union {
@@ -179,10 +177,14 @@ struct MfClassicPoller {
 
     MfClassicPollerState state;
     MfClassicAuthState auth_state;
+    // Last auth got the card's nonce, then silence or a NAK: the key does not open that sector
+    bool auth_key_rejected;
     MfClassicCardState card_state;
+    uint8_t activation_fails;
 
     MfClassicType current_type_check;
     uint8_t sectors_total;
+    MfClassicPollerMode mode;
     MfClassicPollerModeContext mode_ctx;
 
     Crypto1* crypto;
