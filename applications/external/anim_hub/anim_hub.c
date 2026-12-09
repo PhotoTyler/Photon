@@ -143,7 +143,6 @@ typedef struct {
     size_t anim_count;
     bool dirty;
     uint8_t row_to_anim[MAX_ANIMS]; // list row -> index in anims
-    VariableItem* row_items[MAX_ANIMS];
     size_t row_count;
 
     // Preview
@@ -483,7 +482,9 @@ static bool anim_hub_load_source(AnimHub* app, size_t source) {
 /* ---------- the list of animations in a folder ---------- */
 
 static void anim_hub_update_row_text(AnimHub* app, size_t row, uint32_t total) {
-    VariableItem* item = app->row_items[row];
+    // Look the row up every time: the list keeps its rows in an array that moves in memory
+    // as it grows, so a saved pointer to a row goes stale (that was the crash in big folders)
+    VariableItem* item = variable_item_list_get(app->list, row);
     if(!item) return;
     const AnimEntry* e = &app->anims[app->row_to_anim[row]];
     if(app->mode == ModeOnOff) {
@@ -571,7 +572,6 @@ static void anim_hub_open_folder(AnimHub* app, size_t folder_index) {
                 app);
             variable_item_set_current_value_index(
                 item, app->mode == ModeOnOff ? (e->weight ? 1 : 0) : e->weight);
-            app->row_items[row] = item;
         }
         variable_item_list_set_enter_callback(app->list, anim_hub_list_enter, app);
         variable_item_list_set_selected_item(app->list, 0);
