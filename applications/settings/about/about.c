@@ -14,6 +14,23 @@
 
 typedef DialogMessageButton (*AboutDialogScreen)(DialogsApp* dialogs, DialogMessage* message);
 
+// Photon's own first page: the Photon page picture, who made it, and when this build is from
+static DialogMessageButton about_screen_photon(DialogsApp* dialogs, DialogMessage* message) {
+    DialogMessageButton result;
+    const Version* ver = furi_hal_version_get_firmware_version();
+
+    FuriString* text = furi_string_alloc_printf(
+        "by PhotoTyler\nBuilt on Momentum\n%s", ver ? version_get_builddate(ver) : "");
+
+    dialog_message_set_icon(message, &I_Updating_32x40, 2, 6);
+    dialog_message_set_header(message, "Photon", 40, 6, AlignLeft, AlignTop);
+    dialog_message_set_text(message, furi_string_get_cstr(text), 40, 19, AlignLeft, AlignTop);
+    result = dialog_message_show(dialogs, message);
+    furi_string_free(text);
+
+    return result;
+}
+
 static DialogMessageButton about_screen_product(DialogsApp* dialogs, DialogMessage* message) {
     DialogMessageButton result;
 
@@ -203,6 +220,7 @@ static DialogMessageButton about_screen_fw_version(DialogsApp* dialogs, DialogMe
 }
 
 const AboutDialogScreen about_screens[] = {
+    about_screen_photon,
     about_screen_product,
     about_screen_hw_version,
     about_screen_fw_version,

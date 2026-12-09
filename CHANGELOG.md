@@ -9,6 +9,10 @@ Photon is now based on the newest Momentum (dev, 18 August 2026), up from the Ma
 - Custom desktop animations "walter" and "deadw" are now packaged properly (before, they sat inside another animation's folder and never played)
 - New animations from SquachWare by Kuronons: "Talking Sasquatch" TV and the T800 / T1000 / TS3000 scanner
 - MTP (USB file transfer) app switched on
+- Three new Photon animations: **Photon Prism** (a photon splits into beams), **Photon Atom** (electrons round a glowing core) and **Photon Lighthouse** (a night sea with a sweeping beam). All loop seamlessly
+- New Photon look for the update screen (your Photon page and logo, "Installing Photon" with a percentage bar) and a clearer "Update failed" screen
+- About now opens on a Photon page; the welcome tutorial has a new page about Anim Hub
+- Fixed: the update screen picture was 133x167 instead of 32x40, which crashed the Flipper as soon as an update started. The build now refuses any picture too big for the screen
 - Fixed: the update crashed on a real Flipper before installing. The update program is built the same way as in earlier Photon updates again, and two low-level fixes not yet in any public release (exFAT file-system patches, realloc/calloc change) are left out until they are released
 - New app: **Anim Hub** (Apps → Tools). Turn each desktop animation on or off and choose how often it plays (its "weight"), for the built-in animations and for asset packs. Your choices come back after a firmware update. Turning an animation "Off" now really stops it playing
 - Custom power-off message kept, and no longer overlaps the title in happy mode

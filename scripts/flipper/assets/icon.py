@@ -100,6 +100,14 @@ def file2image(file):
 
     # Use encoded data only if its length less than original, including header
     if len(data_enc) + 2 < len(data_bin) + 1:
+        # Photon: the Flipper unpacks a compressed image into a buffer the size of one
+        # 128x64 screen (1024 bytes). A bigger image overflows it and crashes the Flipper
+        # the moment it is drawn (this is what crashed the updater). Stop the build instead.
+        if len(data_bin) > 128 * 64 // 8:
+            raise Exception(
+                f"Image {file} is {width}x{height}: too big for the Flipper's screen "
+                f"(at most 128x64). Resize it to the size in its name."
+            )
         data = b"\x01\x00" + data_enc
     else:
         data = b"\x00" + data_bin

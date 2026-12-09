@@ -75,31 +75,65 @@ bool updater_main_input(InputEvent* event, void* context) {
     return true;
 }
 
+// Photon's update screen. Everything here is drawn inside the 128x64 screen, and the only
+// pictures are the 32x40 Photon page and the 62x15 Photon logo (sizes checked at build time)
+static void updater_main_draw_status_wrapped(Canvas* canvas, const char* status) {
+    // Up to two lines, centred in the area right of the picture (x 38..126)
+    const int32_t center_x = 82;
+    const size_t max_width = 88;
+    canvas_set_font(canvas, FontSecondary);
+    if(canvas_string_width(canvas, status) <= max_width) {
+        canvas_draw_str_aligned(canvas, center_x, 19, AlignCenter, AlignTop, status);
+        return;
+    }
+    FuriString* first = furi_string_alloc();
+    size_t split = 0;
+    for(size_t i = 0; status[i]; i++) {
+        if(status[i] != ' ') continue;
+        furi_string_set_strn(first, status, i);
+        if(canvas_string_width(canvas, furi_string_get_cstr(first)) <= max_width) split = i;
+    }
+    if(split) {
+        furi_string_set_strn(first, status, split);
+        canvas_draw_str_aligned(
+            canvas, center_x, 19, AlignCenter, AlignTop, furi_string_get_cstr(first));
+        canvas_draw_str_aligned(canvas, center_x, 29, AlignCenter, AlignTop, &status[split + 1]);
+    } else {
+        canvas_draw_str_aligned(canvas, center_x, 19, AlignCenter, AlignTop, status);
+    }
+    furi_string_free(first);
+}
+
 static void updater_main_draw_callback(Canvas* canvas, void* _model) {
     UpdaterProgressModel* model = _model;
 
-    canvas_set_font(canvas, FontPrimary);
+    canvas_draw_icon(canvas, 2, 5, &I_Updating_32x40);
 
     if(model->failed) {
-        canvas_draw_icon(canvas, 2, 22, &I_Warning_30x23);
-        canvas_draw_str_aligned(canvas, 40, 9, AlignLeft, AlignTop, "Update Failed!");
+        canvas_set_font(canvas, FontPrimary);
+        canvas_draw_str_aligned(canvas, 38, 3, AlignLeft, AlignTop, "Update failed");
+        canvas_draw_line(canvas, 38, 14, 125, 14);
+        updater_main_draw_status_wrapped(canvas, furi_string_get_cstr(model->status));
+
+        canvas_draw_line(canvas, 0, 50, 127, 50);
         canvas_set_font(canvas, FontSecondary);
-
-        elements_multiline_text_aligned(
-            canvas, 75, 26, AlignCenter, AlignTop, furi_string_get_cstr(model->status));
-
         canvas_draw_str_aligned(
-            canvas, 18, 55, AlignLeft, AlignTop, "to retry, hold       to abort");
-        canvas_draw_icon(canvas, 7, 54, &I_Ok_btn_9x9);
-        canvas_draw_icon(canvas, 75, 55, &I_Pin_back_arrow_10x8);
+            canvas, 64, 53, AlignCenter, AlignTop, "OK: try again   Hold Back: stop");
     } else {
+        canvas_draw_icon(canvas, 50, 3, &I_Updating_Logo_62x15);
         canvas_set_font(canvas, FontSecondary);
-        canvas_draw_str_aligned(canvas, 82, 5, AlignCenter, AlignTop, "Installing");
+        canvas_draw_str_aligned(canvas, 81, 21, AlignCenter, AlignTop, "Installing Photon");
+
+        char percent[8];
+        snprintf(percent, sizeof(percent), "%u%%", MIN(model->progress, 100));
+        elements_progress_bar_with_text(
+            canvas, 38, 31, 88, (float)MIN(model->progress, 100) / 100, percent);
+
+        canvas_set_color(canvas, ColorBlack);
+        canvas_draw_line(canvas, 0, 48, 127, 48);
+        canvas_set_font(canvas, FontSecondary);
         canvas_draw_str_aligned(
-            canvas, 64, 51, AlignCenter, AlignTop, furi_string_get_cstr(model->status));
-        canvas_draw_icon(canvas, 4, 5, &I_Updating_32x40);
-        canvas_draw_icon(canvas, 50, 16, &I_Updating_Logo_62x15);
-        elements_progress_bar(canvas, 42, 36, 80, (float)model->progress / 100);
+            canvas, 64, 52, AlignCenter, AlignTop, furi_string_get_cstr(model->status));
     }
 }
 
