@@ -42,8 +42,29 @@ void loader_applications_free(LoaderApplications* loader_applications) {
     free(loader_applications);
 }
 
+/* Photon: remember each app's name and icon while the Apps list is open, so coming back
+ * from an app doesn't have to open every .fap again. Kept small (it stays in memory while
+ * the app runs): a hash of the path plus the file size, the name and the 10x10 icon. */
+#define APPS_CACHE_MAX      64
+#define APPS_CACHE_NAME_LEN 32
+
+typedef struct {
+    uint32_t path_hash;
+    uint32_t size;
+    char name[APPS_CACHE_NAME_LEN];
+    uint8_t icon[FAP_MANIFEST_MAX_ICON_SIZE];
+} AppsCacheEntry;
+
+typedef struct {
+    AppsCacheEntry* entries;
+    size_t count;
+    size_t next; // oldest entry, replaced first when full
+    FuriMutex* mutex;
+} AppsCache;
+
 typedef struct {
     FuriString* file_path;
+    AppsCache cache;
     DialogsApp* dialogs;
     Storage* storage;
     Loader* loader;
@@ -56,6 +77,7 @@ typedef struct {
 static LoaderApplicationsApp* loader_applications_app_alloc(void) {
     LoaderApplicationsApp* app = malloc(sizeof(LoaderApplicationsApp)); //-V799
     app->file_path = furi_string_alloc_set(EXT_PATH("apps"));
+    app->cache.mutex = furi_mutex_alloc(FuriMutexTypeNormal);
     app->dialogs = furi_record_open(RECORD_DIALOGS);
     app->storage = furi_record_open(RECORD_STORAGE);
     app->loader = furi_record_open(RECORD_LOADER);
@@ -80,6 +102,8 @@ static void loader_applications_app_free(LoaderApplicationsApp* app) {
     furi_record_close(RECORD_DIALOGS);
     furi_record_close(RECORD_STORAGE);
     furi_string_free(app->file_path);
+    free(app->cache.entries);
+    furi_mutex_free(app->cache.mutex);
     free(app);
 }
 
@@ -91,8 +115,54 @@ static bool loader_applications_item_callback(
     LoaderApplicationsApp* loader_applications_app = context;
     furi_assert(loader_applications_app);
     if(furi_string_end_with(path, ".fap")) {
-        return flipper_application_load_name_and_icon(
+        AppsCache* cache = &loader_applications_app->cache;
+        FileInfo info;
+        bool have_size = storage_common_stat(
+                             loader_applications_app->storage, furi_string_get_cstr(path), &info) ==
+                         FSE_OK;
+        uint32_t hash = 2166136261u; // FNV-1a
+        for(const char* c = furi_string_get_cstr(path); *c; c++) {
+            hash = (hash ^ (uint8_t)*c) * 16777619u;
+        }
+
+        if(have_size) {
+            bool hit = false;
+            furi_mutex_acquire(cache->mutex, FuriWaitForever);
+            for(size_t i = 0; i < cache->count; i++) {
+                AppsCacheEntry* e = &cache->entries[i];
+                if(e->path_hash == hash && e->size == (uint32_t)info.size) {
+                    furi_string_set_str(item_name, e->name);
+                    memcpy(*icon_ptr, e->icon, FAP_MANIFEST_MAX_ICON_SIZE);
+                    hit = true;
+                    break;
+                }
+            }
+            furi_mutex_release(cache->mutex);
+            if(hit) return true;
+        }
+
+        bool ok = flipper_application_load_name_and_icon(
             path, loader_applications_app->storage, icon_ptr, item_name);
+
+        if(ok && have_size) {
+            furi_mutex_acquire(cache->mutex, FuriWaitForever);
+            if(!cache->entries) {
+                cache->entries = malloc(sizeof(AppsCacheEntry) * APPS_CACHE_MAX);
+            }
+            AppsCacheEntry* e;
+            if(cache->count < APPS_CACHE_MAX) {
+                e = &cache->entries[cache->count++];
+            } else {
+                e = &cache->entries[cache->next];
+                cache->next = (cache->next + 1) % APPS_CACHE_MAX;
+            }
+            e->path_hash = hash;
+            e->size = info.size;
+            strlcpy(e->name, furi_string_get_cstr(item_name), sizeof(e->name));
+            memcpy(e->icon, *icon_ptr, FAP_MANIFEST_MAX_ICON_SIZE);
+            furi_mutex_release(cache->mutex);
+        }
+        return ok;
     } else {
         path_extract_filename(path, item_name, false);
         memcpy(*icon_ptr, icon_get_frame_data(&I_js_script_10px, 0), FAP_MANIFEST_MAX_ICON_SIZE);

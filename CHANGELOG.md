@@ -21,6 +21,9 @@ Photon is now based on the newest Momentum (dev, 18 August 2026), up from the Ma
 - New Bad USB script **TuesdayAi** (opens tuesdayai.co.uk) and a **TuesdayAI** QR code in the QR app
 - Two more Photon animations: **Photon x TuesdayAI** (a photon bursts into the two logos, with a shine) and **Lights Out** (a photon switches the lights off, panics, then remembers it IS the light). Plus a rare secret one in its own `tuni` folder: Tuni drives about, and pressing a button zooms into his belly screen
 - Apps can now lock the Flipper (desktop lock added to the app SDK, version 87.2)
+- **Anim Hub 2**: opens on a simple menu (Turn on / off, How often, Preview, Turn all on, Reset all, Help), then folders: Photon, Tuni, Momentum, Squanch, Flipper, WatchDogs. **Preview** plays any animation on the Flipper: Back once plays the rest of it (the part you see when you press a button), Back again leaves. OK on any animation in the other lists previews it too
+- Fixed: Anim Hub could crash (UsageFault / null pointer) when opening the built-in animations or an asset pack. It had too little working memory (stack)
+- Faster: coming back to the Apps list after closing an app. It now remembers app names and icons instead of opening every app file again
 
 ### From the official firmware (up to December 2026)
 - NFC: FeliCa standard card emulation, FeliCa command and key-version fixes, ISO 15693-3 emulation fixes, hotel-system card detection, stack overflow fixes in Ultralight FAST_READ and DESFire parsers, DESFire zero-key crash fix, Ultralight page-count check, MIFARE Classic IronLogic CP-Z-2 emulation fix, faster start from favourites
