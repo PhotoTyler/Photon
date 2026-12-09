@@ -70,6 +70,7 @@ typedef struct {
     uint32_t max_level;
     uint32_t weight;
     uint32_t weight_max; // the list offers 0 (Off) up to this
+    VariableItem* item; // its row on the list screen, set when the list is built
 } AnimEntry;
 
 typedef struct {
@@ -377,7 +378,7 @@ static AnimEntry* anim_hub_load_defaults(AnimHub* app, size_t* count) {
 /* ---------- the list of animations ---------- */
 
 static void anim_hub_update_item_text(AnimHub* app, size_t index, uint32_t total) {
-    VariableItem* item = variable_item_list_get(app->list, index);
+    VariableItem* item = app->anims[index].item;
     if(!item) return;
     const AnimEntry* e = &app->anims[index];
     if(e->weight == 0) {
@@ -459,6 +460,7 @@ static void anim_hub_build_list(AnimHub* app) {
             anim_hub_weight_changed,
             app);
         variable_item_set_current_value_index(item, e->weight);
+        e->item = item;
     }
     furi_string_free(label);
     variable_item_list_set_enter_callback(app->list, anim_hub_show_info, app);
