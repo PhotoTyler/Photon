@@ -161,8 +161,16 @@ def _proto_ver_generator(target, source, env):
         except (subprocess.CalledProcessError, EnvironmentError):
             return None
 
-    fetch()
-    git_describe = describe()
+    # Photon keeps assets/protobuf as plain files (no git submodule), so its version is
+    # recorded in PROTOBUF_VERSION. Update that file whenever assets/protobuf is updated.
+    git_describe = None
+    version_file = os.path.join(src_dir, "PROTOBUF_VERSION")
+    if os.path.isfile(version_file):
+        with open(version_file, "rt") as file:
+            git_describe = file.read().strip() or None
+    if not git_describe:
+        fetch()
+        git_describe = describe()
     if not git_describe:
         fetch(unshallow=True)
         git_describe = describe()
