@@ -226,6 +226,16 @@ sources.extend(
 #         ],
 #     )
 
+# Photon: the updater (the program that runs from RAM while an update installs) is still built
+# with LTO, exactly as in Photon's earlier, proven updates. The update built without it crashed
+# on a real Flipper before flashing. The main firmware stays without LTO, as in Momentum.
+if ENV["COMPACT"] and not fwenv["IS_BASE_FIRMWARE"]:
+    fwenv.Append(
+        CCFLAGS=[
+            "-flto",
+        ],
+    )
+
 # Debug
 # print(fwenv.Dump())
 
