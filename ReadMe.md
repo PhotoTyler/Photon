@@ -8,6 +8,7 @@ It takes the best of the big community firmwares and puts them together in one p
 - **Unleashed** fixes and protocols are brought in on top: Sub-GHz protocols, NFC crash fixes, MIFARE Classic emulation fixes, RFID fixes.
 - **Official firmware** fixes are brought in on top: NFC, RFID, iButton, Bluetooth, BadUSB and storage fixes from the official 1.5 releases.
 - **SquachWare** animations: the "Talking Sasquatch" TV and the T800 → T1000 → TS3000 scanner, both by Kuronons.
+- **Anim Hub** app (Apps → Tools): choose which desktop animations play and how often.
 - **Photon's own touches**: the Photon logo, start-up screens, update screen, power-off message and custom desktop animations.
 
 ## What's in this version

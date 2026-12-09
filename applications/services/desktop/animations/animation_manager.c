@@ -419,6 +419,12 @@ static StorageAnimation*
             valid = false;
         }
 
+        if(manifest_info->weight == 0) {
+            // Photon: weight 0 means switched off (Anim Hub), so never pick it. If nothing is
+            // left, the reliable fallback animation below is used instead.
+            valid = false;
+        }
+
         if(valid) {
             StorageAnimationList_next(it);
         } else {

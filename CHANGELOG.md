@@ -9,6 +9,7 @@ Photon is now based on the newest Momentum (dev, 18 August 2026), up from the Ma
 - Custom desktop animations "walter" and "deadw" are now packaged properly (before, they sat inside another animation's folder and never played)
 - New animations from SquachWare by Kuronons: "Talking Sasquatch" TV and the T800 / T1000 / TS3000 scanner
 - MTP (USB file transfer) app switched on
+- New app: **Anim Hub** (Apps → Tools). Turn each desktop animation on or off and choose how often it plays (its "weight"), for the built-in animations and for asset packs. Your choices come back after a firmware update. Turning an animation "Off" now really stops it playing
 - Custom power-off message kept, and no longer overlaps the title in happy mode
 
 ### From the official firmware (up to December 2026)
